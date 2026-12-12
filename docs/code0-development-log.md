@@ -31,3 +31,13 @@ Mongoose 9.13.4 requires Node.js `>=20.19.0`, compatible with the user's Node.js
 ## Outcome
 
 The backend dependency now resolves to Mongoose 9.13.4 and MongoDB driver 7.9.1, and the post-upgrade audit reports zero vulnerabilities. The user's independent runtime checks confirm MongoDB connectivity, backend startup, and the health endpoint. No application features beyond the MERN foundation were implemented.
+
+## Phase 2 model-test debugging and verification
+
+The user reported that the first model-test run had 9 of 11 tests passing. The two failures expected Mongoose to include `background: true` in schema index options, although the installed Mongoose version returns only the explicitly configured `unique: true`. The tests were corrected to assert the index field definitions and uniqueness requirement without depending on an implicit option. All test uses of deprecated `validateSync()` were replaced with asynchronous `validate()` assertions.
+
+The first isolated MongoDB integration run passed duplicate-token enforcement but exposed a counter-upsert issue: Mongoose invoked the service-date default with query context, which the date helper rejected as an invalid `Date`. The `QueueTicket` and `DailyCounter` schema defaults now wrap the helper in a zero-argument function so Mongoose context cannot be mistaken for an instant.
+
+**Automated verification:** `npm test` passed all 11 model unit tests with zero failures and no deprecation warnings. The integration database guard was inspected before execution: it requires the database name `queuewise_test`, does not drop the database, and cleans only test-date queue/counter records and patient IDs created by the suite. `npm run test:integration` then passed both checks: concurrent first-upsert allocations returned distinct sequential tokens, and duplicate tokens were rejected on the same service date while the same number was allowed on another date. `npm ls mongoose --depth=0` confirmed Mongoose 9.13.4.
+
+**User verification:** The user independently reported running the original model suite with Node.js 22.15.0 and Mongoose 9.13.4, identifying the two index-option failures and the `validateSync()` deprecation warnings. Automated verification after the fixes supersedes that initial 9/11 result.
