@@ -87,6 +87,7 @@ The application follows a modular client-server architecture. The frontend handl
 6. The consultation is marked as completed or skipped.
 7. Queue positions and dashboard statistics reflect the updated state.
 
+
 ## Application Screenshots
 
 ### 1. Landing Page
@@ -95,35 +96,35 @@ The application follows a modular client-server architecture. The frontend handl
 
 ### 2. Patient Registration
 
-![Patient Registration](docs/screenshots/Patient-Registration.png)
+![Patient Registration](docs/screenshots/Patient_Registration.png)
 
 ### 3. Digital Token Confirmation
 
-![Token Confirmation](docs/screenshots/Token-confirmation.png)
+![Token Confirmation](docs/screenshots/Token_confirmation.png)
 
 ### 4. Live Queue Tracking
 
-![Queue Tracking](docs/screenshots/Queue-tracking.png)
+![Queue Tracking](docs/screenshots/Queue_tracking.png)
 
 ### 5. Staff Login
 
-![Staff Login](docs/screenshots/Staff-login.png)
+![Staff Login](docs/screenshots/Staff_login.png)
 
 ### 6. Staff Dashboard
 
-![Staff Dashboard](docs/screenshots/Staff-dashboard.png)
+![Staff Dashboard](docs/screenshots/Staff_dashboard.png)
 
 ### 7. Queue Management
 
-![Queue Management](docs/screenshots/Queue-management.png)
+![Queue Management](docs/screenshots/Queue_management.png)
 
 ### 8. Active Consultation
 
-![Active Consultation](docs/screenshots/Activate-Consultant.png)
+![Active Consultation](docs/screenshots/Activate_Consultant.png)
 
 ### 9. Mobile Responsive View
 
-<img src="docs/screenshots/Mobile-view.png" alt="Mobile Responsive View" width="300">
+<img src="docs/screenshots/Mobile_view.png" alt="Mobile Responsive View" width="300">
 
 ## Project Structure
 
