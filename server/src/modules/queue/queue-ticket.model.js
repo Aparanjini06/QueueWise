@@ -10,6 +10,12 @@ const queueTicketSchema = new mongoose.Schema(
       ref: 'Patient',
       required: true,
     },
+    trackingIdHash: {
+      type: String,
+      select: false,
+      immutable: true,
+      match: /^[0-9a-f]{64}$/,
+    },
     tokenNumber: {
       type: Number,
       required: true,
@@ -55,6 +61,17 @@ const queueTicketSchema = new mongoose.Schema(
 queueTicketSchema.index(
   { serviceDate: 1, tokenNumber: 1 },
   { unique: true },
+);
+queueTicketSchema.index(
+  { trackingIdHash: 1 },
+  { unique: true, sparse: true },
+);
+queueTicketSchema.index(
+  { serviceDate: 1 },
+  {
+    unique: true,
+    partialFilterExpression: { status: 'called' },
+  },
 );
 queueTicketSchema.index({ serviceDate: 1, status: 1, tokenNumber: 1 });
 queueTicketSchema.index({ patient: 1, serviceDate: -1 });

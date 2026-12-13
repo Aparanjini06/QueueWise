@@ -18,11 +18,14 @@ if (databaseName !== 'queuewise_test') {
   throw new Error('Integration tests only run against the queuewise_test database.');
 }
 
-const serviceDate = getKolkataServiceDate();
+const serviceDate = getKolkataServiceDate(
+  new Date(Date.now() - 48 * 60 * 60 * 1000),
+);
 const nextServiceDate = getKolkataServiceDate(
-  new Date(Date.now() + 24 * 60 * 60 * 1000),
+  new Date(Date.now() - 24 * 60 * 60 * 1000),
 );
 const patientIds = [];
+const ticketIds = [];
 
 before(async () => {
   await mongoose.connect(testUri);
@@ -32,11 +35,9 @@ before(async () => {
 after(async () => {
   if (mongoose.connection.readyState === 1) {
     await Promise.all([
-      QueueTicket.deleteMany({
-        serviceDate: { $in: [serviceDate, nextServiceDate] },
-      }),
+      QueueTicket.deleteMany({ _id: { $in: ticketIds } }),
       DailyCounter.deleteMany({
-        serviceDate: { $in: [serviceDate, nextServiceDate] },
+        serviceDate,
       }),
       Patient.deleteMany({ _id: { $in: patientIds } }),
     ]);
@@ -76,10 +77,15 @@ test('rejects duplicate daily tokens but allows the same number on another date'
     serviceDate,
   };
 
-  await QueueTicket.create(ticket);
+  const firstTicket = await QueueTicket.create(ticket);
+  ticketIds.push(firstTicket._id);
   await assert.rejects(
     QueueTicket.create(ticket),
     (error) => error.code === 11000,
   );
-  await QueueTicket.create({ ...ticket, serviceDate: nextServiceDate });
+  const nextDateTicket = await QueueTicket.create({
+    ...ticket,
+    serviceDate: nextServiceDate,
+  });
+  ticketIds.push(nextDateTicket._id);
 });

@@ -1,6 +1,6 @@
 # QueueWise development log
 
-This log records the foundation setup and MongoDB dependency security work. It distinguishes commands and checks run by the coding session from verification performed independently by the user.
+This development log documents the AI-assisted development of QueueWise, including architecture planning, MERN foundation setup, database design, dependency security, authentication, queue management, and application testing. It distinguishes AI-assisted implementation from independent developer contributions and verification.
 
 ## Architecture planning
 
@@ -52,6 +52,81 @@ The admin initialization command, `npm run init-admin`, reads the `ADMIN_*` envi
 
 **Automated verification:** `npm test` passed all 11 existing model tests. `npm run test:integration`, with `MONGODB_TEST_URI` set to `mongodb://127.0.0.1:27017/queuewise_test`, passed all 11 integration tests: nine auth/bootstrap cases and both existing queue-counter cases. Coverage includes successful login and `/me`, hidden hashes, generic invalid-credential responses, inactive accounts, missing/malformed/tampered/expired tokens, live role enforcement, request validation, no public registration, idempotent and concurrent admin initialization, conflicting-account protection, and rate limiting. The integration suite checks the exact test database name and deletes only records created by its tests.
 
-The API also started against the isolated test database and logged successful MongoDB connection and listening status. A same-process HTTP check against the actual Express app returned `GET /api/v1/health` with HTTP 200 and `{"status":"ok","database":"connected"}`, and returned HTTP 401 for `/api/v1/auth/me` without a bearer token. Attempts from a separate PowerShell session to reach that temporary listener were refused or timed out, so the loopback HTTP result is specifically the same-process check. These are coding-session checks; no independent user verification of Phase 3 has been reported.
+The API also started against the isolated test database and logged successful MongoDB connection and listening status. A same-process HTTP check against the actual Express app returned `GET /api/v1/health` with HTTP 200 and `{"status":"ok","database":"connected"}`, and returned HTTP 401 for `/api/v1/auth/me` without a bearer token. Attempts from a separate PowerShell session to reach that temporary listener were refused or timed out, so the loopback HTTP result is specifically the same-process check.
+
+**User's independent Phase 3 verification:** The user later confirmed backend startup and MongoDB connectivity, health-check success, JWT secret configuration, successful admin bootstrap and bcrypt hash inspection, successful Postman login/token issuance, and `/api/v1/auth/me` returning the correct admin profile without a password hash. These are user-reported checks, separate from the coding-session tests above.
 
 **Security review follow-up:** The read-only Security Reviewer found the password handling, JWT verification, current-account/role checks, generic login errors, lack of public admin registration, and request body limit sound. It flagged four operational risks: the 32-byte JWT secret check cannot distinguish random values from guessable passphrases; a reverse proxy can make unrelated clients share one IP limit unless only the known proxy hops are trusted; account-keyed throttling can be abused to temporarily block a known email; and the in-memory limit is per process. The README already calls for a random JWT secret and documents that multi-instance deployments need a shared rate-limit store. The proxy topology and account-throttling policy are deployment decisions, so this review did not change those behaviors. The reviewer independently observed Zod 4.6.7 in the manifest, lockfile, and installed tree, consistent with the final zero-vulnerability audit.
+
+## Phase 4 patient registration, queue management, and dashboard APIs
+
+Public registration validates patient name, age, and normalized phone data, derives the service date once in `Asia/Kolkata`, and allocates its token with the existing atomic `DailyCounter` increment. Each registration returns a random 32-byte URL-safe tracking ID, while the database stores only its SHA-256 hash. The tracking endpoint returns token/status/position/estimate only; it does not return patient name, age, phone, or database IDs. Failed ticket persistence triggers compensation to remove the newly created patient where possible; the counter is not decremented, so token gaps are deliberate and not reused.
+
+The configurable `AVERAGE_CONSULTATION_MINUTES` defaults to 10 and must be a positive integer. Queue position is 1-based among waiting tickets; estimated wait counts earlier waiting tickets plus one duration slot if a consultation is already active. The first waiting ticket with no active consultation therefore has a 0-minute estimate. Non-waiting tickets have null queue position and estimate. Authenticated queue endpoints return today's tickets sorted by token, call the earliest waiting ticket, and permit completion or skip only from `called`. A partial unique index enforces at most one active called ticket per service date, including concurrent call requests. Dashboard totals are scoped to today's Kolkata service date.
+
+The Postman collection covers health, login, patient registration/tracking, today's queue, call/complete/skip, and dashboard stats. Both admin and receptionist roles use the staff APIs. The existing counter integration fixtures now use a non-current service date and delete only their own ticket IDs to avoid conflicts with today's API-level tests.
+
+**Automated verification:** `npm test` passed all 11 model tests. `MONGODB_TEST_URI=mongodb://127.0.0.1:27017/queuewise_test npm run test:integration` passed all 19 auth, registration, tracking, queue operation, dashboard, and counter integration tests. Coverage includes sequential daily tokens, validation, private tracking output, active-call ETA, staff authorization, concurrent call-next, empty queue, invalid transitions, status totals, compensation after an injected ticket-persistence failure, and the configured-duration default/override. The Postman collection JSON parse check printed `Valid Postman collection JSON`. Integration fixtures are restricted to `queuewise_test`; the suite does not drop the database or decrement daily counters.
+
+
+## Phase 4 – Independent Manual Verification
+
+After backend implementation, I independently tested the application using Postman, MongoDB Compass, and the local development environment.
+
+The following functionality was verified:
+
+- Backend startup and MongoDB connectivity.
+- Administrator initialization and staff authentication.
+- JWT token generation and authenticated API requests.
+- Patient registration and sequential daily token generation.
+- Queue position and estimated waiting time calculation.
+- Calling the next waiting patient.
+- Completing and skipping consultations.
+- Empty queue conflict handling.
+- Dashboard statistics.
+- Invalid ticket ID handling.
+
+During API testing, I encountered a validation error when using the public tracking ID instead of the internal MongoDB ticket ID for a consultation operation. I identified the difference between these identifiers and corrected the request.
+
+## Code0-Assisted Development Summary
+
+| Activity | AI Assistance | Independent Contribution |
+|---|---|---|
+| Architecture planning | Suggested modular MERN architecture and implementation sequence | Selected the project idea, defined requirements, and reviewed the architecture |
+| Foundation setup | Assisted with React, Express, and MongoDB configuration | Installed dependencies and verified local application startup |
+| Security and dependency debugging | Identified dependency issues and suggested compatible upgrades | Executed security audits and verified the application after upgrades |
+| Authentication | Assisted with JWT authentication, authorization, and administrator initialization | Configured environment variables, initialized the administrator, and tested authentication |
+| Queue management | Assisted with token generation, queue operations, and dashboard APIs | Tested API requests, database records, queue transitions, and error responses |
+
+## Phase 5 – Code0 Usage Limitation and Frontend Development
+
+Code0 was used during the initial architecture, foundation, database, authentication, and backend development phases.
+
+During the frontend development phase, the Code0 monthly organization usage allowance was exhausted. Claude was subsequently used to assist with React frontend implementation and user interface improvements.
+
+The existing backend architecture and API contracts were retained during frontend integration.
+
+Frontend development activities are documented separately in `frontend-development-log.md`.
+
+## Phase 6 – Final Application Verification
+
+After integrating the frontend and backend, I independently performed the following checks:
+
+- Patient registration and digital token confirmation.
+- Live queue status tracking.
+- Staff login and dashboard functionality.
+- Queue management operations.
+- Responsive interface verification.
+- Frontend production build.
+- Backend automated testing.
+- Frontend and backend dependency security audits.
+
+The frontend production build completed successfully, and both dependency audits reported zero known vulnerabilities at the time of testing.
+
+## Developer Reflection
+
+This project helped me understand how AI-assisted development can support software architecture, implementation, debugging, security improvements, and testing.
+
+My responsibilities included defining requirements, guiding implementation, configuring the development environment, integrating application components, identifying issues during testing, and validating application behavior.
+
+Rather than relying solely on AI-generated output, I used local execution, Postman, MongoDB Compass, automated tests, and manual application testing to verify the implementation.
